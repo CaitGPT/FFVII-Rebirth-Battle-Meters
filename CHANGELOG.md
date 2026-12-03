@@ -8,6 +8,9 @@
   and All · Stack (one under the other); each press shows the view's name for 2 seconds. A meter shows once it has something
   to count. `scale` resizes the compact panel.
 - The classic panel stays the default and is unchanged.
+- In the compact style Tifa stays black, as on the classic panel: her bar is solid, with a thin light edge so it shows on the
+  dark panel.
+- A panel draw that takes over 8 ms is logged in `UE4SS.log` (`slow draw`), with its view.
 - A meter chosen in one style opens as its nearest view in the other.
 
 ## 1.2.0 (2026-11-21)

@@ -20,11 +20,12 @@ local RULE = {R = 0.68, G = 0.84, B = 0.95, A = 0.25}
 local LEFT, CENTER, RIGHT = 0, 1, 2   -- ETextJustify
 M.colors = {label = LABEL, white = WHITE, dim = DIM, back = BACK, rule = RULE}
 
--- Bar colours, in party order: the classic line's, made see-through so the name on top stays readable. Tifa is tan
--- rather than black, which wouldn't show on the dark panel.
+-- Bar colours, in party order: the classic line's, made see-through so the name on top stays readable. Tifa stays black
+-- as on the classic panel: her bar is drawn solid over a 1-px light edge (the classic line's edge colour), so it shows on
+-- the dark panel, and the white name on it reads best of all.
 local FILL_ALPHA = 0.6
 local CHARACTERS = {
-    {"Cloud", 1.00, 0.85, 0.10}, {"Barret", 0.10, 0.65, 0.20}, {"Tifa", 0.72, 0.50, 0.32},
+    {"Cloud", 1.00, 0.85, 0.10}, {"Barret", 0.10, 0.65, 0.20}, {"Tifa", 0, 0, 0},
     {"Aerith", 1.00, 0.45, 0.72}, {"Red XIII", 0.85, 0.08, 0.08}, {"Yuffie", 0.10, 0.35, 1.00},
     {"Cait Sith", 1, 1, 1}, {"Zack", 0.40, 0.95, 1.00}, {"Sephiroth", 0.60, 0.30, 0.90},
     {"Vincent", 0.45, 0.05, 0.15}, {"Cid", 1.00, 0.55, 0.10},
@@ -34,6 +35,11 @@ for i, c in ipairs(CHARACTERS) do
     ORDER[c[1]] = i
     FILL[c[1]] = {R = c[2], G = c[3], B = c[4], A = FILL_ALPHA}   -- made once: overlay.lua skips unchanged colours by identity
 end
+FILL.Tifa = {R = 0, G = 0, B = 0, A = 1}
+-- Fills drawn solid over a light edge, since they would vanish into the dark panel otherwise.
+local EDGED = {Tifa = true}
+local EDGE = {R = 0.8, G = 0.92, B = 1, A = 0.7}
+M.colors.edge = EDGE
 local OTHER = {R = 0.55, G = 0.60, B = 0.65, A = FILL_ALPHA}
 local UNATTRIBUTED = "Unattributed"   -- attribution.lua's name for damage no hit event explained
 
@@ -88,6 +94,12 @@ end
 
 local function fill_of(name)
     return FILL[name] or OTHER
+end
+
+-- A character's filled share of a bar: for an edged colour, the edge first, one pixel bigger all round.
+local function fill_rect(c, x, y, w, h, name)
+    if EDGED[name] and w >= 0.5 then c.rect(x - 1, y - 1, w + 2, h + 2, EDGE) end
+    c.rect(x, y, w, h, fill_of(name))
 end
 
 local EMPTY = {average = 0, recent = 0, total = 0, biggest = 0, by_source = {}}
@@ -163,7 +175,7 @@ end
 -- One bar: the back, the coloured share, then the name, amount and percent on top.
 local function bar_row(c, x, y, w, row)
     c.rect(x, y, w, BAR, BACK)
-    c.rect(x, y, w * row.share, BAR, fill_of(row.name))
+    fill_rect(c, x, y, w * row.share, BAR, row.name)
     c.text(x + 6, y + 1, w - PCT_W - 80, BAR, row.name, FONT.name, WHITE)
     c.text(x, y + 1, w - PCT_W - 2, BAR, M.format_number(row.amount), FONT.value, WHITE, RIGHT)
     c.text(x + w - PCT_W, y + 2, PCT_W - 4, BAR, string.format("%d%%", math.floor(row.share * 100 + 0.5)), FONT.pct, DIM, RIGHT)
@@ -313,7 +325,7 @@ local function grid(snapshot, config, announce, name)
             if splits[i] then
                 local amount = splits[i][name] or 0
                 if amount > 0 and k.total > 0 then
-                    c.rect(x, y, COL * math.min(amount / k.total, 1), BAR, fill_of(name))
+                    fill_rect(c, x, y, COL * math.min(amount / k.total, 1), BAR, name)
                     c.text(x, y + 1, COL - 5, BAR, M.format_short(amount), FONT.value, WHITE, RIGHT)
                 end
             else

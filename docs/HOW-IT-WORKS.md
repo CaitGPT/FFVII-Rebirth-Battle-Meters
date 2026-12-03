@@ -75,6 +75,10 @@ keeps the widgets between draws, makes more only when a layout needs them, and c
 draws the same lists as a web page, to check a layout without starting the game. Rows follow the party's battle slots in the
 order first seen in each battle (`main.lua`), so they don't move mid-fight.
 
+In the compact style Tifa's bar is solid black over a light rectangle one pixel bigger all round (the classic line's edge
+colour), as Simulator Upgrade's panel does: black see-through over the dark panel would not show. Each draw is timed with
+`os.clock()`, and one over 8 ms is logged as `slow draw ms=... view=...`.
+
 It sits at (48, 240) in 1920x1080 units: below the objective list a Combat Assignment shows in the top left, and above the combat help.
 A level change takes it off the screen without destroying it, so `IsInViewport` decides when to rebuild it.
 

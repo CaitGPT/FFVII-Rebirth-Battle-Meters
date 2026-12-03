@@ -397,6 +397,7 @@ local function settle_enemies(battle)
     if config.write_json then safe(write_json, state.last_snapshot) end
 end
 
+local SLOW_DRAW_MS = 8
 local function draw(world_object)
     if not (overlay_ok and overlay) then return end
     local statics = cdo(STATICS)
@@ -405,7 +406,12 @@ local function draw(world_object)
     if paused or not state.view then
         safe(overlay.hide)
     else
+        -- Timed, as the performance budget asks: a draw over 8 ms on the game thread is logged with its view (the
+        -- compact style makes its widgets the first time a view needs them).
+        local started = os.clock()
         safe(overlay.show, state.view, config, world_object)
+        local ms = (os.clock() - started) * 1000
+        if ms > SLOW_DRAW_MS then log(string.format("slow draw ms=%.1f view=%s", ms, tostring(mode))) end
     end
 end
 
