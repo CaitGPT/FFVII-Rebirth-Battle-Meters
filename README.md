@@ -47,7 +47,7 @@ Battle Meters Native (build it first with `native/Build.ps1`). `-Mode Uninstall`
 It starts switched off, so nothing shows until you press the key.
 
 It works alongside [Training Dummy](https://github.com/CaitGPT/FFVII-Rebirth-Training-Dummy): on that mod's courses, only
-its panel shows.
+its panel shows. The same goes for [Simulator Upgrade](https://github.com/CaitGPT/FFVII-Rebirth-Simulator-Upgrade)'s Custom Training course (from 1.2.0).
 
 ## Known limits
 
@@ -71,6 +71,10 @@ Battle Meters Native is C++ in `native/`. `native/Build.ps1` builds it against t
 - The panel comes from our Training Dummy mod and uses the game's own HUD art, loaded from your copy of the game
 
 This repository contains no game files.
+
+## Requests
+
+We take requests: changes to this mod, or ideas for new Rebirth mods. Open an issue here, or post on the [Nexus page](https://www.nexusmods.com/finalfantasy7rebirth/mods/2479?tab=posts).
 
 ## Licence
 
