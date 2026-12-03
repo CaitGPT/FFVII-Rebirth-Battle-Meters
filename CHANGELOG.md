@@ -2,15 +2,13 @@
 
 ## Unreleased
 
-- A compact panel, now the default: a bar per character, its length that character's share of the total. Ctrl+Shift+D steps
-  through Off, DPS · Compact, DPS · Full, HPS · Compact, HPS · Full, DTPS · Compact, DTPS · Full, All · Grid (all three meters
-  side by side) and All · Stack (one under the other).
-- Each press shows the view's name for 2 seconds.
-- A meter shows once it has something to count; the grid and the stack leave out healing until someone heals.
-- Characters keep their party order for the whole battle, with Unattributed last.
-- Tifa's colour is tan in the compact panel, so it shows on the dark background.
-- `layout = "classic"` in `config.lua` brings back the 1.1.0 panel. `scale` resizes the compact one.
-- A meter chosen in 1.1.0 opens as its full view, so updating keeps the panel on.
+- An optional compact style, by HenryNugraha: set `layout = "compact"` in `config.lua`. A bar per character, its length that
+  character's share of the total, in party order for the whole battle with Unattributed last. Ctrl+Shift+D steps through Off,
+  DPS · Compact, DPS · Full, HPS · Compact, HPS · Full, DTPS · Compact, DTPS · Full, All · Grid (all three meters side by side)
+  and All · Stack (one under the other); each press shows the view's name for 2 seconds. A meter shows once it has something
+  to count. `scale` resizes the compact panel.
+- The classic panel stays the default and is unchanged.
+- A meter chosen in one style opens as its nearest view in the other.
 
 ## 1.2.0 (2026-11-21)
 

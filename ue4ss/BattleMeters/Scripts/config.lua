@@ -18,10 +18,11 @@ return {
     overlay_x = 48,
     overlay_y = 240,
 
-    -- The panel. "compact": a bar per character, and Ctrl+Shift+D steps through off, DPS, HPS and DTPS (each compact,
-    -- with its stats on one line, then full, with them listed), then all three side by side and one under the other.
-    -- "classic": the 1.1.0 panel, and the key steps through off, DPS, HPS and DTPS.
-    layout = "compact",
+    -- The panel. "classic" (the default): the panel of 1.0 to 1.2, and Ctrl+Shift+D steps through DPS, HPS, DTPS and off.
+    -- "compact" (the compact style, by HenryNugraha): a bar per character, and the key steps through off, DPS, HPS and
+    -- DTPS (each compact, with its stats on one line, then full, with them listed), then all three side by side and one
+    -- under the other.
+    layout = "classic",
 
     -- Size of the compact panel: 1 as designed, 0.8 smaller, 1.25 bigger.
     scale = 1,
