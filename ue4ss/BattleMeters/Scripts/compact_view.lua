@@ -376,4 +376,36 @@ function M.build(snapshot, mode, config, announce)
     return nil
 end
 
+-- The most rectangles, and text boxes per font size and justification, that any view needs for a party of three
+-- (Tifa's edge included) and Unattributed, all three meters counting: what overlay.warm makes ahead, so the first switch
+-- to the grid or the stack makes no widgets on the game thread. A bigger party still gets its extra widgets as needed.
+function M.capacity(config)
+    config = config or {}
+    local by = {Cloud = 4, Tifa = 3, Barret = 2, [UNATTRIBUTED] = 1}
+    local k = {average = 1, recent = 1, total = 10, biggest = 4, attributed = true, by_source = by}
+    local snapshot = {elapsed = 61, party_order = {"Cloud", "Tifa", "Barret"},
+        kinds = {damage = k, heal = k, taken = k, mp = k}}
+    local rects, texts, order = 0, {}, {}
+    for _, mode in ipairs({"dps_compact", "dps_full", "hps_compact", "hps_full", "dtps_compact", "dtps_full", "grid",
+            "stack", "off"}) do
+        for _, announce in ipairs({false, true}) do
+            local view = M.build(snapshot, mode, config, announce)
+            if view then
+                rects = math.max(rects, #view.rects)
+                local counts = {}
+                for _, t in ipairs(view.texts) do
+                    local key = t.size .. ":" .. t.justify
+                    counts[key] = (counts[key] or 0) + 1
+                    if not texts[key] then
+                        texts[key] = {size = t.size, justify = t.justify, count = 0}
+                        order[#order + 1] = texts[key]
+                    end
+                end
+                for key, n in pairs(counts) do texts[key].count = math.max(texts[key].count, n) end
+            end
+        end
+    end
+    return {rects = rects, texts = order}
+end
+
 return M

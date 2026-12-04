@@ -398,6 +398,9 @@ local function settle_enemies(battle)
 end
 
 local SLOW_DRAW_MS = 8
+-- Widgets made ahead per tick (about 0.3 ms each), only after a draw under WARM_AFTER_MS.
+local WARM_PER_TICK, WARM_AFTER_MS = 6, 4
+local warm_capacity = nil
 local function draw(world_object)
     if not (overlay_ok and overlay) then return end
     local statics = cdo(STATICS)
@@ -412,6 +415,11 @@ local function draw(world_object)
         safe(overlay.show, state.view, config, world_object)
         local ms = (os.clock() - started) * 1000
         if ms > SLOW_DRAW_MS then log(string.format("slow draw ms=%.1f view=%s", ms, tostring(mode))) end
+        -- The compact panel's other widgets, a few per tick after a cheap draw, ready before a key press needs them.
+        if LAYOUT == "compact" and ms < WARM_AFTER_MS then
+            warm_capacity = warm_capacity or compact_view.capacity(config)
+            safe(overlay.warm, warm_capacity, WARM_PER_TICK)
+        end
     end
 end
 

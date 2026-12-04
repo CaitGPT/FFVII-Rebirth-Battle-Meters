@@ -11,6 +11,8 @@
 - In the compact style Tifa stays black, as on the classic panel: her bar is solid, with a thin light edge so it shows on the
   dark panel.
 - A panel draw that takes over 8 ms is logged in `UE4SS.log` (`slow draw`), with its view.
+- The compact panel makes its widgets a few at a time after its first draw, so the first switch to the grid or the stack
+  doesn't stall the game.
 - A meter chosen in one style opens as its nearest view in the other.
 
 ## 1.2.0 (2026-11-21)

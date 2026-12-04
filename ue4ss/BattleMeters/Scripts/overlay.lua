@@ -210,7 +210,7 @@ end
 -- Text widgets are kept per font size and justification, which are set when one is made. Their shadow is darker than
 -- the classic panel's, so white text stays readable on the light bars (Cloud's yellow, Cait Sith's white).
 local COMPACT_SHADOW, COMPACT_SHADOW_OFFSET = {R = 0, G = 0, B = 0, A = 0.95}, {X = 1.5, Y = 1.5}
-local function pooled_text(self, size, justify)
+local function pool_of(self, size, justify)
     local key = size .. ":" .. justify
     local pool = self.text_pools[key]
     if not pool then
@@ -218,11 +218,20 @@ local function pooled_text(self, size, justify)
         self.text_pools[key] = pool
         self.pool_order[#self.pool_order + 1] = pool
     end
+    return pool
+end
+
+local function new_text(self, size, justify)
+    return add_text(self, size, WHITE, justify ~= 0 and justify or nil, self.text_layer, COMPACT_SHADOW_OFFSET,
+        COMPACT_SHADOW)
+end
+
+local function pooled_text(self, size, justify)
+    local pool = pool_of(self, size, justify)
     pool.used = pool.used + 1
     local item = pool.items[pool.used]
     if not item then
-        item = add_text(self, size, WHITE, justify ~= 0 and justify or nil, self.text_layer, COMPACT_SHADOW_OFFSET,
-            COMPACT_SHADOW)
+        item = new_text(self, size, justify)
         pool.items[pool.used] = item
     end
     return item
@@ -273,6 +282,33 @@ function M.show(view, config, world_object)
     elseif not view.compact and not ui.compact then
         draw(ui, view)
     end
+end
+
+-- Makes up to budget of the compact panel's widgets ahead (capacity: compact_view.capacity), collapsed until a view
+-- uses them, so switching to a bigger view doesn't make them all at once: the grid's first draw made some forty, over
+-- 8 ms on the game thread. Returns how many it made: 0 once everything is made (a new panel, after a level change,
+-- starts again), or with no compact panel yet.
+function M.warm(capacity, budget)
+    local self = ui
+    if not (self and self.compact and capacity) or self.warmed then return 0 end
+    local made = 0
+    while made < budget and #self.rects < capacity.rects do
+        local item = add_image(self, nil, nil, WHITE, self.rect_layer)
+        collapse(item)
+        self.rects[#self.rects + 1] = item
+        made = made + 1
+    end
+    for _, need in ipairs(capacity.texts) do
+        local pool = pool_of(self, need.size, need.justify)
+        while made < budget and #pool.items < need.count do
+            local item = new_text(self, need.size, need.justify)
+            collapse(item)
+            pool.items[#pool.items + 1] = item
+            made = made + 1
+        end
+    end
+    if made < budget then self.warmed = true end
+    return made
 end
 
 function M.hide()

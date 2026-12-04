@@ -71,7 +71,10 @@ since each setter is a reflected call on the game thread.
 
 The compact layouts (`compact_view.lua`) come out as plain lists of rectangles and text boxes. `overlay.lua` draws them on two
 canvas layers inside the panel, bars below and text above, since a canvas draws its children in the order they were added. It
-keeps the widgets between draws, makes more only when a layout needs them, and collapses the rest. `tools/preview/render.py`
+keeps the widgets between draws and collapses the ones a layout doesn't use. After its first draw it makes the rest a
+few per tick (`overlay.warm`, six after a draw under 4 ms), as many as any view needs for a party of three and
+Unattributed (`compact_view.capacity`), so the first switch to the grid or the stack makes none: made all at once, they took
+12-15 ms on the game thread in the game. A bigger party still gets its extra widgets when a layout needs them. `tools/preview/render.py`
 draws the same lists as a web page, to check a layout without starting the game. Rows follow the party's battle slots in the
 order first seen in each battle (`main.lua`), so they don't move mid-fight.
 
