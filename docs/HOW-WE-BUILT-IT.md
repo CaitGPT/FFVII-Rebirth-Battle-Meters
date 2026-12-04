@@ -137,7 +137,24 @@ and a Lua-only way is a separate issue for later.
 813 for Cloud and 363 for Aerith, and 1,573 healing as 621, 602 and 350. Partway through, the owner pointed out that players would ask why
 damage taken had a line but no rows, so DTPS got its rows too. It needs no hit events, because it comes straight from each member's HP.
 
-## What we found the hard way
+## Step 10 (1.3.0): a compact style, from a player
+
+HenryNugraha, a player, sent us a pull request with a second look for the panel: a bar per party member, its length that member's
+share of the total, and nine views on the same key, from one meter on a single line to all three side by side. We kept their work
+and their name on it, and added four things before merging.
+
+The classic panel stays the default, so nobody's screen changes after an update. The compact style is one setting away.
+
+Tifa is black on the classic panel. In the compact style her bar was tan, because black vanishes on the dark panel. We kept her
+black and gave her bar a thin light edge, the same answer the classic line uses.
+
+We timed every draw in the game. The first switch to the grid took 12 to 15 milliseconds on the game thread, because it made about
+forty widgets at once. Our limit for a single step is 8. Now the panel makes its widgets ahead, six at a time, in the second or two
+after it first appears, and that first switch takes 3 milliseconds.
+
+And before merging, we played the same fight with the old version and the new one, and compared the classic panel shot by shot. It
+hadn't changed.
+
 
 - **Screen first, theory second.** Several wrong turns ended the moment someone actually looked at the screen.
 - **Check progress, not just outcomes.** Forty identical retries told us nothing.
@@ -158,6 +175,9 @@ damage taken had a line but no rows, so DTPS got its rows too. It needs no hit e
 | 1.1.0: healing by character, Elphadunk group | 1,573 split exactly |
 | 1.1.0: damage taken rows, Orc pack | 149 split exactly |
 | 1.1.0: without Battle Meters Native | Totals only, as in 1.0.0, no errors |
+| 1.3.0: classic panel, before and after, same fight | Same panel in every view |
+| 1.3.0: compact style, all nine views, sizes 0.8 and 1.25 | All draw; Tifa's bar shows |
+| 1.3.0: first switch to the grid | 3 ms, was 12 to 15 |
 
 ## Known limits
 
@@ -185,4 +205,4 @@ see it. And if you'd like to follow where the autonomous pipeline goes next, the
 
 ## Credits
 
-Thanks to the UE4SS and FModel projects and the OpenFF7R community, whose work makes all of this possible.
+Thanks to the UE4SS and FModel projects and the OpenFF7R community, whose work makes all of this possible. The compact style is by HenryNugraha.

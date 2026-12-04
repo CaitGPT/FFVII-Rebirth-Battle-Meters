@@ -71,6 +71,7 @@ Battle Meters Native is C++ in `native/`. `native/Build.ps1` builds it against t
 ## Credits
 
 - UE4SS, FModel and the OpenFF7R community
+- The compact style is by [HenryNugraha](https://github.com/HenryNugraha)
 - The panel comes from our Training Dummy mod and uses the game's own HUD art, loaded from your copy of the game
 
 This repository contains no game files.

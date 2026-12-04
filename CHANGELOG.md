@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-04)
 
 - An optional compact style, by HenryNugraha: set `layout = "compact"` in `config.lua`. A bar per character, its length that
   character's share of the total, in party order for the whole battle with Unattributed last. Ctrl+Shift+D steps through Off,

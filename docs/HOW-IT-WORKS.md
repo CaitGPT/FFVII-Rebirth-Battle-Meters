@@ -193,6 +193,19 @@ In the real game, on 2026-11-03, on a Level 17 save.
 | Install and uninstall | Clean; Training Dummy untouched; game loads |
 | MP spent | Counted, 38 in one fight |
 
+In the real game, on 2026-12-04, for 1.3.0: Summon Entity: Titan in Chadley's combat simulator, with Cloud, Tifa and
+Barret, on a setup with only UE4SS, the telemetry the tests read and Battle Meters.
+
+| Test | Result |
+| --- | --- |
+| Classic panel, 1.2.0 and 1.3.0, the same fight | Same position, size, text, colours and line in DPS, HPS, DTPS and Off |
+| Compact style, all nine views | All draw; Tifa's bar is black with its edge; view names show |
+| Compact style at scale 0.8 and 1.25 | Draws at both sizes |
+| First draw of the compact panel | 18 to 30 ms, once, when it first appears in a session (making the panel) |
+| First switch to the grid | 3 ms after the widgets are made ahead (12 to 15 ms before); stack 3 ms |
+| Making the widgets ahead | 83 widgets over 12 to 14 ticks, 1 to 3 ms each |
+| Frame rate, 60 s of the fight on the grid | No worse than 1.2.0's classic panel in the same fight |
+
 ## Limits
 
 - **Reads every 200 ms.** Hits within the same read count as one for "Biggest hit". Totals aren't affected.
