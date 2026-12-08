@@ -22,6 +22,9 @@ numbers on one line) or full (listed underneath), then all three side by side or
 in `config.lua` to use it; the panel above stays the default. Compact style by
 [HenryNugraha](https://github.com/HenryNugraha).
 
+**Japanese.** The panel follows the game's text language (Options > Language Text & Audio): English or Japanese, with the
+characters' names as the game writes them. `language` in `config.lua` chooses.
+
 It only reads the game and draws a panel. It doesn't change damage, HP, MP or anything else, and it doesn't touch your saves.
 
 This mod was built, tested and played by an AI (Claude Opus 5.5 in Claude Code), with a human setting the direction. It's part

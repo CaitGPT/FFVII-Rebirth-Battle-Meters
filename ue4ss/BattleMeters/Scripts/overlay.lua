@@ -3,6 +3,12 @@
 -- EndTextBlock and EndImage draw nothing when created at runtime, and its bitmap fonts only work with them.
 -- Draws a plain view table: the classic panel (see meter_view.lua) or a compact layout (see compact_view.lua), which is
 -- a list of rectangles and text boxes. Called on the game thread.
+--
+-- Japanese draws in Roboto too: the engine's Roboto falls back to its DroidSansFallback face for kana and kanji (seen in
+-- Simulator Upgrade's panel, 2026-12-03). config.font = "game" (or "auto": only when the panel's language is Japanese)
+-- tries the game's own Japanese bitmap font instead: copies of the game's AllFonts text blocks (EndTextBlock), falling
+-- back to Roboto for any text that can't be made that way. Untested in the game: "engine" is the default.
+local words = require("words")
 local M = {}
 
 local WIDTH, PAD = 300, 16
@@ -19,6 +25,18 @@ local LINE_EDGE = {R = 0.8, G = 0.92, B = 1, A = 0.7}
 local GAUGE_BACK = {R = 0.25, G = 0.33, B = 0.42, A = 1}
 
 local ui = nil
+
+-- The game's font: the AllFonts widget's text blocks, one per size of the game's Japanese system font (bitmap fonts,
+-- /Game/Menu/Resident/Font/JP/SystemFont*). A copy made with one as its template keeps its font.
+local GAME_FONTS = "/Game/Menu/Resident/System/AllFonts.AllFonts_C:WidgetTree."
+local GAME_TIERS = {{up_to = 13, name = "Small"}, {up_to = 18, name = "Normal"}, {up_to = 24, name = "Large"},
+    {up_to = math.huge, name = "XLarge"}}
+local function log_once(self, key, message)
+    self.logged = self.logged or {}
+    if self.logged[key] then return end
+    self.logged[key] = true
+    print("[BattleMeters] overlay: " .. message .. "\n")
+end
 
 local function safe(f, ...)
     local ok, value = pcall(f, ...)
@@ -54,7 +72,33 @@ local function add_image(self, resource, margin, tint, parent)
     return {widget = image, slot = slot}
 end
 
+-- A text in the game's font (config.font), or nil: a copy of the AllFonts block nearest in size.
+local function add_game_text(self, size, color, justify, parent, shadow, shadow_color)
+    local tier = GAME_TIERS[#GAME_TIERS].name
+    for _, t in ipairs(GAME_TIERS) do if size <= t.up_to then tier = t.name; break end end
+    local template = find(GAME_FONTS .. tier)
+    local class = template and safe(function() return template:GetClass() end)
+    if not valid(class) then log_once(self, "template", "game font: no " .. GAME_FONTS .. tier .. ", Roboto instead"); return nil end
+    local text = safe(StaticConstructObject, class, self.tree, new_name(self, "GameText"), 0, 0, false, false, template)
+    if not valid(text) then log_once(self, "copy", "game font: no copy of " .. tier .. ", Roboto instead"); return nil end
+    local ok = pcall(function()
+        text:SetColorAndOpacity({SpecifiedColor = color, ColorUseRule = 0})
+        text:SetShadowOffset(shadow or {X = 2, Y = 1})
+        text:SetShadowColorAndOpacity(shadow_color or SHADOW)
+        if justify then text:SetJustification(justify) end
+    end)
+    local slot = ok and safe(function() return (parent or self.canvas):AddChildToCanvas(text) end)
+    if not slot then log_once(self, "add", "game font: a copy couldn't be set up, Roboto instead"); return nil end
+    slot:SetAutoSize(false)
+    log_once(self, "made", "game font in use (first text: " .. tier .. ")")
+    return {widget = text, slot = slot, shown = nil, color = color, size = size, game = true}
+end
+
 local function add_text(self, size, color, justify, parent, shadow, shadow_color)
+    if self.game_font then
+        local item = add_game_text(self, size, color, justify, parent, shadow, shadow_color)
+        if item then return item end
+    end
     local text = StaticConstructObject(self.text_class, self.tree, new_name(self, "Text"))
     text.Font.Size = size
     text.Font.TypefaceFontName = FName("Regular")
@@ -64,7 +108,7 @@ local function add_text(self, size, color, justify, parent, shadow, shadow_color
     if justify then text:SetJustification(justify) end
     local slot = (parent or self.canvas):AddChildToCanvas(text)
     slot:SetAutoSize(false)
-    return {widget = text, slot = slot, shown = nil, color = color}
+    return {widget = text, slot = slot, shown = nil, color = color, size = size}
 end
 
 -- A full-screen canvas inside the panel's. The compact layouts make widgets as they need them, and a canvas draws its
@@ -97,6 +141,8 @@ local function create(config, world_object)
     tree.RootWidget = canvas
     local self = {widget = widget, tree = tree, canvas = canvas, text_class = text_class, image_class = image_class,
         x = config.overlay_x, y = config.overlay_y, count = 0, rows = {}, sections = {}}
+    -- config.font: "engine" (Roboto, the default), "game", or "auto" (the game's font when the panel is in Japanese).
+    self.game_font = config.font == "game" or (config.font == "auto" and safe(function() return words.L:japanese() end) == true)
 
     -- Everything is made up front; what isn't needed is collapsed. Drawn in this order, back to front.
     self.panel = add_image(self, sprite("U_Status_Base_01"), {Left = 0, Top = 0.3, Right = 0, Bottom = 0.3}, {R = 1, G = 1, B = 1, A = 0.95})
@@ -147,8 +193,9 @@ local function collapse(item)
 end
 
 local function set_text(self, item, value, x, y, w, h)
+    value = words.fit(value, w, item.size) -- not in English: cut to the box at a whole character
     if item.shown ~= value then
-        item.widget:SetText(FText(value))
+        if item.game then item.widget:SetText(value) else item.widget:SetText(FText(value)) end
         item.shown = value
     end
     place(self, item, x, y, w, h)

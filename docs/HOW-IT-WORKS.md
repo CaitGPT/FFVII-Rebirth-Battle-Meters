@@ -15,10 +15,24 @@ and draws a UMG panel built at runtime. It writes nothing to the game.
 | `meters.lua` | Totals, rates, the rolling window, the killing-blow rule | No |
 | `meter_view.lua` | What the classic panel shows, including each character's colour | No |
 | `compact_view.lua` | The compact layouts, as lists of rectangles and text boxes | No |
+| `words.lua` | The panel's words and the characters' names in the game's text language, and fitting text to its box | Through `game_lang.lua` |
+| `game_lang.lua` | Asks the game for its text language and its own words (copied from the FFVII-Modding mod skill) | Yes |
 | `settings.lua` | Remembers the chosen meter in `settings.txt` | No |
 | `config.lua` | Settings | No |
 
 The pure files have offline tests in `tests/`.
+
+## Language
+
+The panel's words follow the game's text language (`words.lua`, through `game_lang.lua`): the game's "Yes" in its Pause
+menu tells the language, and the characters' names (`$menu_partyname_NNNN_0000`), Total and Off come from the game by key.
+English is drawn exactly as written; nothing is fetched for it. The English character names stay the keys for colours,
+order, attribution and `meters.json`: only what is drawn goes through `words.name`. Text can't be measured from Lua, so
+its width is estimated (a font size is in points, drawn at 96 dpi; a full-width character about 1 em, others 0.55 em).
+In a language other than English, the compact style gives text too wide for its box a smaller font, down to 80%, and then
+cuts it at a whole character; the classic panel only cuts. The engine's Roboto draws Japanese through its fallback face.
+`font = "game"` draws text with copies of the game's own AllFonts text blocks (its Japanese bitmap fonts) instead, and falls
+back to Roboto for any it can't make; it is not yet checked in the game.
 
 ## The loop
 

@@ -1,11 +1,13 @@
 -- What the on-screen meter shows, as a plain table. Pure Lua: no game calls, so it can be tested outside the
--- game (see tests/meter_view_test.lua). overlay.lua draws the result.
+-- game (see tests/meter_view_test.lua). overlay.lua draws the result. The words are in the game's text language
+-- (words.lua); character names stay English keys until they are drawn.
+local words = require("words")
 local M = {}
 
 local METERS = {
-    dps = {kind = "damage", title = "DPS", biggest = "Biggest hit"},
-    hps = {kind = "heal", title = "HPS", biggest = "Biggest heal"},
-    dtps = {kind = "taken", title = "DTPS", biggest = "Biggest hit taken"},
+    dps = {kind = "damage", title = "DPS", biggest = "biggest_hit"},
+    hps = {kind = "heal", title = "HPS", biggest = "biggest_heal"},
+    dtps = {kind = "taken", title = "DTPS", biggest = "biggest_taken"},
 }
 
 -- Each character's colour on the line, in party order, so a colour stays where it is as the shares change.
@@ -68,21 +70,22 @@ function M.build(snapshot, mode, config)
     local meter = METERS[mode]
     if not meter then return nil end
     local k = snapshot.kinds[meter.kind]
-    local stats = {{string.format("Last %d seconds", config.rolling_window_seconds), M.format_number(k.recent)},
-        {"Total", M.format_number(k.total)}, {meter.biggest, M.format_number(k.biggest)}}
+    local stats = {{words.t("last_seconds", {n = string.format("%d", config.rolling_window_seconds)}),
+        M.format_number(k.recent)},
+        {words.t("total"), M.format_number(k.total)}, {words.t(meter.biggest), M.format_number(k.biggest)}}
     if mode == "hps" then
         local mp = snapshot.kinds.mp and snapshot.kinds.mp.total or 0
-        stats[#stats + 1] = {"MP spent", M.format_number(mp)}
-        stats[#stats + 1] = {"Healing per MP", mp > 0 and M.format_number(k.total / mp) or "-"}
+        stats[#stats + 1] = {words.t("mp_spent"), M.format_number(mp)}
+        stats[#stats + 1] = {words.t("heal_per_mp"), mp > 0 and M.format_number(k.total / mp) or "-"}
     end
-    stats[#stats + 1] = {"Time", M.format_time(snapshot.elapsed)}
+    stats[#stats + 1] = {words.t("time"), M.format_time(snapshot.elapsed)}
     local show_line = meter.kind ~= "damage" or k.attributed == true
     local segments = show_line and segments_of(k) or {}
     -- Each character also gets a row, in the line's order, so each total can be read: damage and healing by who did it
     -- (only with the game's hit events), and damage taken by who took it (always; it comes straight from their HP).
     if meter.kind == "taken" or ((meter.kind == "damage" or meter.kind == "heal") and k.attributed == true) then
         for _, segment in ipairs(segments) do
-            stats[#stats + 1] = {segment.name, M.format_number(k.by_source[segment.name])}
+            stats[#stats + 1] = {words.name(segment.name), M.format_number(k.by_source[segment.name])}
         end
     end
     return {title = meter.title, value = M.format_number(k.average), stats = stats, show_line = show_line,

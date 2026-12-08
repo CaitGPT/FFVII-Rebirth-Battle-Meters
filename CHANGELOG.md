@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1
+
+- Japanese: the panel's text follows the game's text language (Options > Language Text & Audio), in both styles. The
+  characters' names, Total and Off come from the game itself. English is unchanged. `language = "auto"` in `config.lua`
+  (or `"en"`, `"ja"`) chooses.
+- In Japanese, a word too wide for its place in the compact style gets a slightly smaller font, and is cut short only if it
+  still doesn't fit.
+- `font` in `config.lua`: `"engine"`, the default, keeps the engine's font, which also draws Japanese. `"game"` tries the
+  game's own Japanese font, and `"auto"` uses it only in Japanese. It is not yet checked in the game.
+
 ## 1.3.0 (2026-12-04)
 
 - An optional compact style, by HenryNugraha: set `layout = "compact"` in `config.lua`. A bar per character, its length that

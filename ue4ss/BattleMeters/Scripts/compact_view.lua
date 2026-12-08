@@ -10,6 +10,10 @@
 --
 -- A bar's length is that character's share of the meter's total. Positions are in 1920x1080 units from the panel's top
 -- left, already multiplied by config.scale.
+--
+-- The words are in the game's text language (words.lua); character names stay English keys (colours, order) until they
+-- are drawn. In another language than English, text too wide for its box gets a smaller font, then is cut (words.fit).
+local words = require("words")
 local M = {}
 
 local LABEL = {R = 0.68, G = 0.84, B = 0.95, A = 1}
@@ -44,21 +48,27 @@ local OTHER = {R = 0.55, G = 0.60, B = 0.65, A = FILL_ALPHA}
 local UNATTRIBUTED = "Unattributed"   -- attribution.lua's name for damage no hit event explained
 
 local KINDS = {
-    {key = "damage", title = "DAMAGE", short = "DMG"},
-    {key = "heal", title = "HEALING", short = "HEAL"},
-    {key = "taken", title = "TAKEN", short = "TAKEN"},
+    {key = "damage", title = "damage", short = "damage_short"},
+    {key = "heal", title = "healing", short = "healing_short"},
+    {key = "taken", title = "taken", short = "taken_short"},
 }
 local SINGLE = {
     dps_compact = {KINDS[1], "compact"}, dps_full = {KINDS[1], "full"},
     hps_compact = {KINDS[2], "compact"}, hps_full = {KINDS[2], "full"},
     dtps_compact = {KINDS[3], "compact"}, dtps_full = {KINDS[3], "full"},
 }
--- Shown in the header for a moment after Ctrl+Shift+D, so you know where you are in the cycle.
+-- Shown in the header for a moment after Ctrl+Shift+D, so you know where you are in the cycle: a word and its values.
 M.NAMES = {
-    off = "Off", dps_compact = "DPS · Compact", dps_full = "DPS · Full", hps_compact = "HPS · Compact",
-    hps_full = "HPS · Full", dtps_compact = "DTPS · Compact", dtps_full = "DTPS · Full", grid = "All · Grid",
-    stack = "All · Stack",
+    off = {"off"}, dps_compact = {"view_compact", {meter = "DPS"}}, dps_full = {"view_full", {meter = "DPS"}},
+    hps_compact = {"view_compact", {meter = "HPS"}}, hps_full = {"view_full", {meter = "HPS"}},
+    dtps_compact = {"view_compact", {meter = "DTPS"}}, dtps_full = {"view_full", {meter = "DTPS"}},
+    grid = {"view_grid"}, stack = {"view_stack"},
 }
+-- A view's name in the player's language ("DPS · Compact").
+function M.view_name(mode)
+    local n = M.NAMES[mode]
+    return n and words.t(n[1], n[2]) or nil
+end
 
 -- Sizes at scale 1.
 local PAD, TOP, BOTTOM = 12, 8, 8
@@ -166,6 +176,9 @@ local function canvas()
         for _, item in ipairs(c.texts) do
             item.x, item.y, item.w, item.h = r(item.x), r(item.y), r(item.w), r(item.h)
             item.size = math.max(6, r(item.size))
+            -- Not in English: a smaller font for text too wide for its box, then a cut if it still is.
+            item.size = words.fit_size(item.text, item.w, item.size)
+            item.text = words.fit(item.text, item.w, item.size)
         end
         return {compact = true, width = r(width), height = r(height), rects = c.rects, texts = c.texts}
     end
@@ -176,7 +189,7 @@ end
 local function bar_row(c, x, y, w, row)
     c.rect(x, y, w, BAR, BACK)
     fill_rect(c, x, y, w * row.share, BAR, row.name)
-    c.text(x + 6, y + 1, w - PCT_W - 80, BAR, row.name, FONT.name, WHITE)
+    c.text(x + 6, y + 1, w - PCT_W - 80, BAR, words.name(row.name), FONT.name, WHITE)
     c.text(x, y + 1, w - PCT_W - 2, BAR, M.format_number(row.amount), FONT.value, WHITE, RIGHT)
     c.text(x + w - PCT_W, y + 2, PCT_W - 4, BAR, string.format("%d%%", math.floor(row.share * 100 + 0.5)), FONT.pct, DIM, RIGHT)
 end
@@ -200,11 +213,13 @@ local function compact_header(c, x, y, w, k, time_text, title)
         c.text(right - SLOT.time, y + 1, SLOT.time, HEAD, time_text, FONT.head, WHITE, RIGHT)
         right = right - SLOT.time
     end
-    c.text(right - SLOT.biggest, y + 1, SLOT.biggest, HEAD, "max " .. M.format_number(k.biggest), FONT.head, DIM, RIGHT)
+    c.text(right - SLOT.biggest, y + 1, SLOT.biggest, HEAD, words.t("max", {n = M.format_number(k.biggest)}), FONT.head,
+        DIM, RIGHT)
     right = right - SLOT.biggest
     c.text(right - SLOT.total, y + 1, SLOT.total, HEAD, M.format_short(k.total), FONT.head, DIM, RIGHT)
     right = right - SLOT.total
-    c.text(right - SLOT.rate, y, SLOT.rate, HEAD, M.format_number(k.average) .. "/s", FONT.head, WHITE, RIGHT)
+    c.text(right - SLOT.rate, y, SLOT.rate, HEAD, words.t("per_second", {n = M.format_number(k.average)}), FONT.head,
+        WHITE, RIGHT)
 end
 
 local function has_data(k)
@@ -236,28 +251,29 @@ local function single(snapshot, kind, style, config, announce, name)
             c.text(x, y + 2, w - SLOT.time, HEAD, name, FONT.title, LABEL)
             c.text(x + w - SLOT.time, y + 1, SLOT.time, HEAD, time_text, FONT.head, WHITE, RIGHT)
         else
-            compact_header(c, x, y, w, k, time_text, kind.short)
+            compact_header(c, x, y, w, k, time_text, words.t(kind.short))
         end
         y = bars(c, x, y + HEAD + 2, w, kind.key, k, party)
         return c.finish(WIDTH, y + BOTTOM - 3, config.scale)
     end
 
     -- Full: name and time, the bars, a rule, then each stat on its own row.
-    c.text(x, y + 2, 200, HEAD, name or kind.title, FONT.title, LABEL)
+    c.text(x, y + 2, 200, HEAD, name or words.t(kind.title), FONT.title, LABEL)
     c.text(x + w - 80, y + 1, 80, HEAD, time_text, FONT.head, WHITE, RIGHT)
     y = bars(c, x, y + HEAD + 2, w, kind.key, k, party)
     c.rect(x, y + 2, w, 1, RULE)
     y = y + 7
     local rows = {
-        {"Total", M.format_number(k.total), WHITE, FONT.stat},
-        {"Per sec", M.format_number(k.average), WHITE, FONT.stat},
-        {string.format("Last %ds", config.rolling_window_seconds or 5), M.format_number(k.recent), DIM, FONT.stat},
-        {"Highest", M.format_number(k.biggest), DIM, FONT.stat},
+        {words.t("total"), M.format_number(k.total), WHITE, FONT.stat},
+        {words.t("per_sec"), M.format_number(k.average), WHITE, FONT.stat},
+        {words.t("last_s", {n = string.format("%d", config.rolling_window_seconds or 5)}), M.format_number(k.recent), DIM,
+            FONT.stat},
+        {words.t("highest"), M.format_number(k.biggest), DIM, FONT.stat},
     }
     if kind.key == "heal" then
         local mp = kind_of(snapshot, "mp").total or 0
-        rows[#rows + 1] = {"MP spent", M.format_number(mp), DIM, FONT.stat}
-        rows[#rows + 1] = {"Healing per MP", mp > 0 and M.format_number(k.total / mp) or "-", DIM, FONT.stat}
+        rows[#rows + 1] = {words.t("mp_spent"), M.format_number(mp), DIM, FONT.stat}
+        rows[#rows + 1] = {words.t("heal_per_mp"), mp > 0 and M.format_number(k.total / mp) or "-", DIM, FONT.stat}
     end
     for _, row in ipairs(rows) do
         c.text(x, y + 1, w * 0.6, STAT, row[1], FONT.stat, DIM)
@@ -277,7 +293,7 @@ local function stack(snapshot, config, announce, name)
     if name then
         c.text(x, y + 2, 200, HEAD, name, FONT.title, LABEL)
     else
-        c.text(x, y + 1, 100, HEAD, "Fight", FONT.head, DIM)
+        c.text(x, y + 1, 100, HEAD, words.t("fight"), FONT.head, DIM)
     end
     c.text(x + w - 80, y + 1, 80, HEAD, M.format_time(snapshot.elapsed), FONT.head, WHITE, RIGHT)
     y = y + HEAD
@@ -285,7 +301,7 @@ local function stack(snapshot, config, announce, name)
     y = y + 4
     for _, kind in ipairs(kinds) do
         local k = kind_of(snapshot, kind.key)
-        compact_header(c, x, y, w, k, nil, kind.title)
+        compact_header(c, x, y, w, k, nil, words.t(kind.title))
         y = bars(c, x, y + HEAD + 2, w, kind.key, k, snapshot.party_order) + 4
     end
     return c.finish(WIDTH, y + BOTTOM - 4, config.scale)
@@ -305,7 +321,7 @@ local function grid(snapshot, config, announce, name)
     else
         c.text(PAD, y + 1, NAME_COL, HEAD, M.format_time(snapshot.elapsed), FONT.head, WHITE)
     end
-    for i, kind in ipairs(kinds) do c.text(col_x(i), y + 2, COL, HEAD, kind.short, FONT.title, LABEL, CENTER) end
+    for i, kind in ipairs(kinds) do c.text(col_x(i), y + 2, COL, HEAD, words.t(kind.short), FONT.title, LABEL, CENTER) end
     y = y + HEAD
 
     local splits, names = {}, {}
@@ -318,7 +334,7 @@ local function grid(snapshot, config, announce, name)
     local any = false
     for _, name in ipairs(M.party_order(names, snapshot.party_order)) do
         any = true
-        c.text(PAD, y + 1, NAME_COL - 4, BAR, name, FONT.name, WHITE)
+        c.text(PAD, y + 1, NAME_COL - 4, BAR, words.name(name), FONT.name, WHITE)
         for i, kind in ipairs(kinds) do
             local k, x = kind_of(snapshot, kind.key), col_x(i)
             c.rect(x, y, COL, BAR, BACK)
@@ -341,10 +357,11 @@ local function grid(snapshot, config, announce, name)
         y = y + 6
     end
     local rows = {
-        {"Total", "total", M.format_short, WHITE, FONT.stat},
-        {"Per sec", "average", M.format_number, WHITE, FONT.stat},
-        {string.format("Last %ds", config.rolling_window_seconds or 5), "recent", M.format_number, DIM, FONT.stat},
-        {"Highest", "biggest", M.format_number, DIM, FONT.stat},
+        {words.t("total"), "total", M.format_short, WHITE, FONT.stat},
+        {words.t("per_sec"), "average", M.format_number, WHITE, FONT.stat},
+        {words.t("last_s", {n = string.format("%d", config.rolling_window_seconds or 5)}), "recent", M.format_number, DIM,
+            FONT.stat},
+        {words.t("highest"), "biggest", M.format_number, DIM, FONT.stat},
     }
     for _, row in ipairs(rows) do
         c.text(PAD, y + 1, NAME_COL, STAT, row[1], FONT.stat, DIM)
@@ -367,12 +384,12 @@ end
 -- (just after a key press) shows it anyway, with the view's name in the header, so you know where the key took you.
 function M.build(snapshot, mode, config, announce)
     config = config or {}
-    local name = announce and M.NAMES[mode] or nil
+    local name = announce and M.view_name(mode) or nil
     if mode == "grid" then return grid(snapshot, config, announce, name) end
     if mode == "stack" then return stack(snapshot, config, announce, name) end
     local single_mode = SINGLE[mode]
     if single_mode then return single(snapshot, single_mode[1], single_mode[2], config, announce, name) end
-    if mode == "off" and announce then return name_only(M.NAMES.off, config) end
+    if mode == "off" and announce then return name_only(M.view_name("off"), config) end
     return nil
 end
 

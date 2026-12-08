@@ -138,6 +138,8 @@ Edit `BattleMeters\Scripts\config.lua`, then restart the game:
 | `rolling_window_seconds` | 5 | The window for the "Last 5 seconds" line |
 | `write_json` | `true` | Also writes `meters.json` next to the mod, useful for stream overlays |
 | `damage_by_character` | `true` | Splits DPS and HPS by character when Battle Meters Native is installed |
+| `language` | `"auto"` | The panel's language: `"auto"` follows the game's text language (English or Japanese), `"en"` or `"ja"` chooses one |
+| `font` | `"engine"` | `"engine"` draws with the engine's font, which also has Japanese; `"game"` tries the game's own Japanese font; `"auto"` uses it only in Japanese. Not yet checked in the game |
 
 ## Known limits
 

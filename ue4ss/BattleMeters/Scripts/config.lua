@@ -38,6 +38,14 @@ return {
     -- Write meters.json next to this mod, for stream overlays and tests.
     write_json = true,
 
+    -- The panel's language: "auto" follows the game's text language (Options > Language Text & Audio), "en" English,
+    -- "ja" Japanese. Character names and a few words come from the game in its language.
+    language = "auto",
+
+    -- The panel's font: "engine" (the default) is the engine's Roboto, which also draws Japanese. "game" tries the game's
+    -- own Japanese font, and "auto" uses it only when the panel is in Japanese. Not yet checked in the game.
+    font = "engine",
+
     -- Log what the mod sees to UE4SS.log.
     debug = false,
 }

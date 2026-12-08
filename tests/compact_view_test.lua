@@ -166,7 +166,7 @@ end
 local named = {dps_compact = "DPS · Compact", dps_full = "DPS · Full", hps_compact = "HPS · Compact", hps_full = "HPS · Full",
     dtps_compact = "DTPS · Compact", dtps_full = "DTPS · Full", grid = "All · Grid", stack = "All · Stack"}
 for mode, name in pairs(named) do
-    assert(View.NAMES[mode] == name)
+    assert(View.view_name(mode) == name)
     local v = View.build(split, mode, config, true)
     assert(has(v, name), mode .. " is named")
     assert(not has(View.build(split, mode, config), name), mode .. ": the name goes once the moment has passed")

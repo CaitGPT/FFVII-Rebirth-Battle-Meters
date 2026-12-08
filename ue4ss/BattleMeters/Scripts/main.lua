@@ -47,6 +47,9 @@ local function build_view(snapshot)
 end
 
 local function log(message) print(TAG .. message .. "\n") end
+-- The panel's words follow the game's text language, asked of the game on the first draw, on the game thread (words.lua).
+local words = require("words")
+words.use(require("game_lang").new({words = words.WORDS, force = config.language, log = function(line) log(line) end}))
 local function log_once(key, message)
     if state.logged[key] then return end
     state.logged[key] = true
